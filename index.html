@@ -87,7 +87,7 @@ button {
 
 <script type="text/babel">
 const {
-  BrowserRouter,
+  HashRouter,   // ✅ FIXED (was BrowserRouter)
   Routes,
   Route,
   Link
@@ -95,48 +95,74 @@ const {
 
 const { useState, useEffect } = React;
 
-/* ------------------ PARTICLES ------------------ */
+/* ------------------ SAFE PARTICLES ------------------ */
 function initParticles() {
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
-  const renderer = new THREE.WebGLRenderer({ alpha: true });
+  if (document.querySelector("canvas")) return;
 
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  document.body.appendChild(renderer.domElement);
-
-  const geometry = new THREE.BufferGeometry();
-  const vertices = [];
-
-  for (let i = 0; i < 2000; i++) {
-    vertices.push(
-      (Math.random() - 0.5) * 100,
-      (Math.random() - 0.5) * 100,
-      (Math.random() - 0.5) * 100
+  try {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth/window.innerHeight,
+      0.1,
+      1000
     );
+
+    const renderer = new THREE.WebGLRenderer({ alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const geometry = new THREE.BufferGeometry();
+    const vertices = [];
+
+    for (let i = 0; i < 1000; i++) {
+      vertices.push(
+        (Math.random() - 0.5) * 50,
+        (Math.random() - 0.5) * 50,
+        (Math.random() - 0.5) * 50
+      );
+    }
+
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(vertices, 3)
+    );
+
+    const material = new THREE.PointsMaterial({
+      color: 0x00d4ff,
+      size: 0.2
+    });
+
+    const points = new THREE.Points(geometry, material);
+    scene.add(points);
+
+    camera.position.z = 20;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      points.rotation.y += 0.001;
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth/window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+  } catch (err) {
+    console.error("Three.js error:", err);
   }
-
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-
-  const material = new THREE.PointsMaterial({ color: 0x00d4ff });
-  const points = new THREE.Points(geometry, material);
-
-  scene.add(points);
-  camera.position.z = 30;
-
-  function animate() {
-    requestAnimationFrame(animate);
-    points.rotation.y += 0.0008;
-    renderer.render(scene, camera);
-  }
-  animate();
 }
 
 /* ------------------ OS DETECT ------------------ */
 function getOS() {
   const ua = navigator.userAgent;
-  if (ua.indexOf("Win") !== -1) return "Windows";
-  if (ua.indexOf("Mac") !== -1) return "macOS";
-  if (ua.indexOf("Linux") !== -1) return "Linux";
+  if (ua.includes("Win")) return "Windows";
+  if (ua.includes("Mac")) return "macOS";
+  if (ua.includes("Linux")) return "Linux";
   return "Unknown";
 }
 
@@ -149,7 +175,7 @@ function Navbar({ toggleTheme }) {
         <Link to="/">Home</Link>
         <Link to="/docs">Docs</Link>
         <Link to="/download">Download</Link>
-        <button onClick={toggleTheme}>Toggle Theme</button>
+        <button onClick={toggleTheme}>Theme</button>
       </div>
     </div>
   );
@@ -193,17 +219,25 @@ function Download() {
 /* ------------------ APP ------------------ */
 function App() {
   const [theme, setTheme] = useState("dark");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    initParticles();
+    try {
+      initParticles();
+    } catch (e) {
+      console.error(e);
+    }
+    setReady(true);
   }, []);
 
   useEffect(() => {
     document.body.className = theme === "light" ? "light" : "";
   }, [theme]);
 
+  if (!ready) return <h1 style={{padding:20}}>Loading...</h1>;
+
   return (
-    <BrowserRouter>
+    <HashRouter>
       <Navbar toggleTheme={() =>
         setTheme(theme === "dark" ? "light" : "dark")
       } />
@@ -213,7 +247,7 @@ function App() {
         <Route path="/docs" element={<Docs />} />
         <Route path="/download" element={<Download />} />
       </Routes>
-    </BrowserRouter>
+    </HashRouter>
   );
 }
 
