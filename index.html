@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Chrono Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<!-- React + Router -->
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/react-router-dom/umd/react-router-dom.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<!-- Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+
+<style>
+:root {
+  --bg: #0b0f1a;
+  --text: white;
+  --accent: #00d4ff;
+}
+
+.light {
+  --bg: #f5f5f5;
+  --text: #111;
+}
+
+body {
+  margin: 0;
+  font-family: Arial;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+}
+
+/* Navbar */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  padding: 20px 40px;
+  backdrop-filter: blur(10px);
+}
+
+.nav-links a {
+  margin-left: 20px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* Hero */
+.hero {
+  text-align: center;
+  padding: 120px 20px;
+}
+
+button {
+  padding: 10px 20px;
+  margin: 10px;
+  cursor: pointer;
+  border-radius: 6px;
+  border: none;
+}
+
+.primary {
+  background: var(--accent);
+  color: black;
+}
+
+/* Page */
+.page {
+  padding: 80px 20px;
+  text-align: center;
+}
+</style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const {
+  BrowserRouter,
+  Routes,
+  Route,
+  Link
+} = ReactRouterDOM;
+
+const { useState, useEffect } = React;
+
+/* ------------------ PARTICLES ------------------ */
+function initParticles() {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+  const renderer = new THREE.WebGLRenderer({ alpha: true });
+
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  const geometry = new THREE.BufferGeometry();
+  const vertices = [];
+
+  for (let i = 0; i < 2000; i++) {
+    vertices.push(
+      (Math.random() - 0.5) * 100,
+      (Math.random() - 0.5) * 100,
+      (Math.random() - 0.5) * 100
+    );
+  }
+
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+
+  const material = new THREE.PointsMaterial({ color: 0x00d4ff });
+  const points = new THREE.Points(geometry, material);
+
+  scene.add(points);
+  camera.position.z = 30;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    points.rotation.y += 0.0008;
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+/* ------------------ OS DETECT ------------------ */
+function getOS() {
+  const ua = navigator.userAgent;
+  if (ua.indexOf("Win") !== -1) return "Windows";
+  if (ua.indexOf("Mac") !== -1) return "macOS";
+  if (ua.indexOf("Linux") !== -1) return "Linux";
+  return "Unknown";
+}
+
+/* ------------------ COMPONENTS ------------------ */
+function Navbar({ toggleTheme }) {
+  return (
+    <div className="navbar">
+      <h2>Chrono Engine</h2>
+      <div className="nav-links">
+        <Link to="/">Home</Link>
+        <Link to="/docs">Docs</Link>
+        <Link to="/download">Download</Link>
+        <button onClick={toggleTheme}>Toggle Theme</button>
+      </div>
+    </div>
+  );
+}
+
+function Home() {
+  return (
+    <div className="hero">
+      <h1>Chrono Engine</h1>
+      <p>Build worlds across time.</p>
+      <Link to="/download">
+        <button className="primary">Get Started</button>
+      </Link>
+    </div>
+  );
+}
+
+function Docs() {
+  return (
+    <div className="page">
+      <h1>Documentation</h1>
+      <p>Coming soon...</p>
+    </div>
+  );
+}
+
+function Download() {
+  const os = getOS();
+
+  return (
+    <div className="page">
+      <h1>Download Chrono Engine</h1>
+      <p>Detected OS: {os}</p>
+      <button className="primary">
+        Download for {os}
+      </button>
+    </div>
+  );
+}
+
+/* ------------------ APP ------------------ */
+function App() {
+  const [theme, setTheme] = useState("dark");
+
+  useEffect(() => {
+    initParticles();
+  }, []);
+
+  useEffect(() => {
+    document.body.className = theme === "light" ? "light" : "";
+  }, [theme]);
+
+  return (
+    <BrowserRouter>
+      <Navbar toggleTheme={() =>
+        setTheme(theme === "dark" ? "light" : "dark")
+      } />
+
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/docs" element={<Docs />} />
+        <Route path="/download" element={<Download />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
